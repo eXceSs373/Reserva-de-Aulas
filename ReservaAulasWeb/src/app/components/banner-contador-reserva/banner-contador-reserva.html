@@ -1,0 +1,85 @@
+@if (reservaPendiente; as res) {
+  <section class="banner-card pendiente">
+    <div class="banner-info">
+      <div class="banner-badge">
+        <span class="material-symbols-outlined">schedule</span>
+        <span>
+          {{
+            enConteo()
+              ? 'Reserva pendiente de confirmación'
+              : 'Reserva programada para hoy'
+          }}
+        </span>
+      </div>
+      <div class="banner-sub">
+        <strong>{{ res.aula_nombre }} ({{ res.aula_codigo }})</strong>
+        · {{ res.edificio_nombre }} · {{ res.piso_nombre }} ·
+        <span>{{ res.hora_inicio_str }} – {{ res.hora_fin_str }}</span>
+      </div>
+      <p class="banner-desc">
+        @if (enConteo()) {
+          Escanea el QR de la puerta del aula antes de que termine el contador, o el aula quedará libre.
+        } @else {
+          El conteo de espera de 15 minutos iniciará a las {{ res.hora_inicio_str }}. Puedes escanear hasta 10 min antes.
+        }
+      </p>
+    </div>
+
+    <div class="banner-actions">
+      @if (enConteo()) {
+        <div class="countdown-box" [ngClass]="nivelUrgencia()">
+          <span class="countdown-label">Tiempo restante</span>
+          <span class="countdown-time">{{ tiempoFormateado() }}</span>
+        </div>
+      } @else {
+        <div class="countdown-box programada">
+          <span class="countdown-label">Inicia a las</span>
+          <span class="countdown-time">{{ res.hora_inicio_str }}</span>
+        </div>
+      }
+
+      <a class="btn btn-primary btn-sm" routerLink="/checkin">
+        <span class="material-symbols-outlined">qr_code_scanner</span>
+        <span>Escanear QR</span>
+      </a>
+
+      <button
+        type="button"
+        class="btn btn-danger btn-sm"
+        [disabled]="procesando()"
+        (click)="liberarPendiente()"
+      >
+        {{ procesando() ? 'Liberando...' : 'Liberar aula' }}
+      </button>
+    </div>
+  </section>
+} @else if (reservaOcupada; as res) {
+  <section class="banner-card ocupada">
+    <div class="banner-info">
+      <div class="banner-badge ocupada-badge">
+        <span class="material-symbols-outlined">meeting_room</span>
+        <span>Aula actualmente ocupada por ti</span>
+      </div>
+      <div class="banner-sub">
+        <strong>{{ res.aula_nombre }} ({{ res.aula_codigo }})</strong>
+        · {{ res.edificio_nombre }} · {{ res.piso_nombre }} ·
+        <span>{{ res.hora_inicio_str }} – {{ res.hora_fin_str }}</span>
+      </div>
+      <p class="banner-desc">
+        Si terminas tu clase antes de las {{ res.hora_fin_str }}, libera el aula para otros docentes.
+      </p>
+    </div>
+
+    <div class="banner-actions">
+      <button
+        type="button"
+        class="btn btn-danger btn-sm"
+        [disabled]="procesando()"
+        (click)="finalizarOcupada()"
+      >
+        <span class="material-symbols-outlined">logout</span>
+        <span>{{ procesando() ? 'Finalizando...' : 'Finalizar y liberar aula' }}</span>
+      </button>
+    </div>
+  </section>
+}

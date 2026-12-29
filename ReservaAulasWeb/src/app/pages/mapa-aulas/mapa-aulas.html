@@ -1,0 +1,583 @@
+<div class="page-container">
+  <!-- Contador de espera QR / aula ocupada para Docentes -->
+  @if (auth.rolActual() === 'DOCENTE') {
+    <app-banner-contador-reserva
+      [reservaPendiente]="reservaPendiente()"
+      [reservaOcupada]="reservaOcupada()"
+      [serverNowIso]="serverNow()"
+      (actualizado)="cargarTodo(true)"
+    />
+  }
+
+  <!-- Encabezado institucional estilo EVA -->
+  <section class="hero-eva">
+    <div class="hero-left">
+      <span class="hero-kicker">Instituto Superior Tecnológico Sudamericano · {{ fechaHoyTexto() }}</span>
+      <h1>Mapa y Disponibilidad de Aulas</h1>
+      <p>
+        Selecciona un edificio y piso para visualizar las aulas libres, reservadas u ocupadas en tiempo real.
+      </p>
+    </div>
+
+    <div class="hero-right">
+      <div class="jornada-switch">
+        <button
+          type="button"
+          class="jornada-pill"
+          [class.active]="jornadaSeleccionada() === 'NOCTURNA'"
+          (click)="jornadaSeleccionada.set('NOCTURNA')"
+        >
+          <span class="material-symbols-outlined">nights_stay</span>
+          <span>Tarde / Noche ({{ rangoTardeNocheTexto() }})</span>
+        </button>
+
+        <button
+          type="button"
+          class="jornada-pill"
+          [class.active]="jornadaSeleccionada() === 'MATUTINA'"
+          [disabled]="!configuracion()?.jornada_matutina_habilitada"
+          (click)="configuracion()?.jornada_matutina_habilitada && jornadaSeleccionada.set('MATUTINA')"
+          [title]="
+            configuracion()?.jornada_matutina_habilitada
+              ? 'Jornada matutina'
+              : 'Apartado reservado para habilitarse más adelante'
+          "
+        >
+          <span class="material-symbols-outlined">wb_sunny</span>
+          <span>
+            Matutina
+            @if (!configuracion()?.jornada_matutina_habilitada) {
+              <em>(Próximamente)</em>
+            }
+          </span>
+        </button>
+      </div>
+
+      <button type="button" class="btn-refresh" (click)="cargarTodo()">
+        <span class="material-symbols-outlined">refresh</span>
+        <span>Actualizar</span>
+      </button>
+    </div>
+  </section>
+
+  <!-- Barra de KPIs + Leyenda -->
+  <section class="kpi-strip">
+    <div class="kpi-item">
+      <span class="kpi-val">{{ resumen().total }}</span>
+      <span class="kpi-lbl">Espacios</span>
+    </div>
+    <div class="kpi-item libre">
+      <span class="kpi-val">{{ resumen().libres }}</span>
+      <span class="kpi-lbl">Libres</span>
+    </div>
+    <div class="kpi-item reservada">
+      <span class="kpi-val">{{ resumen().reservadas }}</span>
+      <span class="kpi-lbl">Reservadas</span>
+    </div>
+    <div class="kpi-item ocupada">
+      <span class="kpi-val">{{ resumen().ocupadas }}</span>
+      <span class="kpi-lbl">Ocupadas</span>
+    </div>
+    <div class="kpi-item falla">
+      <span class="kpi-val">{{ resumen().con_fallas }}</span>
+      <span class="kpi-lbl">Con fallas</span>
+    </div>
+
+    <div class="legend-inline">
+      <span class="leg-dot libre"><i></i> Libre</span>
+      <span class="leg-dot reservada"><i></i> Reservada</span>
+      <span class="leg-dot ocupada"><i></i> Ocupada</span>
+      <span class="leg-dot neutro"><i></i> No reservable / Mant.</span>
+    </div>
+  </section>
+
+  <!-- Tabs de Edificio + Controles de filtro -->
+  <section class="toolbar-card card-panel">
+    <div class="edificio-tabs" role="tablist">
+      @for (edif of edificios(); track edif.id) {
+        <button
+          type="button"
+          class="edificio-tab"
+          [class.active]="edif.id === edificioSeleccionadoId()"
+          (click)="seleccionarEdificio(edif)"
+        >
+          <span class="material-symbols-outlined">apartment</span>
+          <span>{{ edif.nombre }}</span>
+        </button>
+      }
+    </div>
+
+    <div class="filters-row">
+      <div class="search-box">
+        <span class="material-symbols-outlined">search</span>
+        <input
+          type="text"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          placeholder="Buscar por aula, código o equipo (ej. proyector, cocina)..."
+        />
+      </div>
+
+      <div class="chip-group">
+        <button
+          type="button"
+          class="chip-btn"
+          [class.active]="filtroTipo() === 'TODAS'"
+          (click)="filtroTipo.set('TODAS')"
+        >
+          Todas
+        </button>
+        <button
+          type="button"
+          class="chip-btn"
+          [class.active]="filtroTipo() === 'AULA'"
+          (click)="filtroTipo.set('AULA')"
+        >
+          Aulas
+        </button>
+        <button
+          type="button"
+          class="chip-btn"
+          [class.active]="filtroTipo() === 'LABORATORIO'"
+          (click)="filtroTipo.set('LABORATORIO')"
+        >
+          Laboratorios
+        </button>
+        <button
+          type="button"
+          class="chip-btn"
+          [class.active]="filtroTipo() === 'ESPECIALES'"
+          (click)="filtroTipo.set('ESPECIALES')"
+        >
+          Auditorio / Biblioteca
+        </button>
+      </div>
+
+      <div class="franja-box">
+        <button
+          type="button"
+          class="btn btn-sm"
+          [class.btn-primary]="consultarFranja()"
+          [class.btn-secondary]="!consultarFranja()"
+          (click)="toggleFranjaConsulta()"
+        >
+          <span class="material-symbols-outlined">schedule</span>
+          <span>{{ consultarFranja() ? 'Viendo franja' : 'Consultar horario' }}</span>
+        </button>
+
+        @if (consultarFranja()) {
+          <select
+            class="form-select select-compact"
+            [ngModel]="filtroHoraInicio()"
+            (ngModelChange)="onCambioFiltroHoraInicio($event)"
+          >
+            @for (h of horasInicioOpciones(); track h) {
+              <option [value]="h">{{ h }}</option>
+            }
+          </select>
+          <span>a</span>
+          <select
+            class="form-select select-compact"
+            [ngModel]="filtroHoraFin()"
+            (ngModelChange)="onCambioFiltroHoraFin($event)"
+          >
+            @for (h of horasFinFiltroOpciones(); track h) {
+              <option [value]="h">{{ h }}</option>
+            }
+          </select>
+        }
+      </div>
+
+      <div class="view-toggle">
+        <button
+          type="button"
+          [class.active]="vistaModo() === 'MAPA'"
+          (click)="vistaModo.set('MAPA')"
+          title="Vista plano interactivo"
+        >
+          <span class="material-symbols-outlined">grid_view</span>
+          <span>Plano</span>
+        </button>
+        <button
+          type="button"
+          [class.active]="vistaModo() === 'LISTA'"
+          (click)="vistaModo.set('LISTA')"
+          title="Vista tarjetas"
+        >
+          <span class="material-symbols-outlined">view_list</span>
+          <span>Lista</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Selector de Piso -->
+    <div class="pisos-bar">
+      <span class="pisos-label">Piso:</span>
+      @for (piso of pisosActuales(); track piso.id) {
+        <button
+          type="button"
+          class="piso-pill"
+          [class.active]="piso.id === pisoSeleccionadoId()"
+          (click)="seleccionarPiso(piso)"
+        >
+          <strong>{{ piso.nombre }}</strong>
+          @if (piso.subtitulo && piso.subtitulo !== piso.nombre) {
+            <small>{{ piso.subtitulo }}</small>
+          }
+        </button>
+      }
+    </div>
+  </section>
+
+  <!-- Contenido principal: Plano/Lista + Panel de Detalle -->
+  <div class="workspace-grid" [class.con-detalle]="!!aulaSeleccionada()">
+    <div class="main-area">
+      @if (cargando()) {
+        <div class="card-panel loading-panel">
+          <span class="material-symbols-outlined spin">progress_activity</span>
+          <p>Cargando disponibilidad de aulas...</p>
+        </div>
+      } @else if (vistaModo() === 'MAPA' && edificioActual() && pisoActual()) {
+        <app-mapa-svg
+          [edificioCodigo]="edificioActual()!.codigo"
+          [pisoNumero]="pisoActual()!.numero"
+          [aulas]="aulasPisoActual()"
+          [aulasVisiblesIds]="aulasVisiblesIds()"
+          [aulaSeleccionadaId]="aulaSeleccionada()?.id ?? null"
+          (seleccionarAula)="seleccionarAula($event)"
+        />
+      } @else {
+        <div class="lista-grid">
+          @for (aula of aulasFiltradasPiso(); track aula.id) {
+            <button
+              type="button"
+              class="aula-list-card card-panel"
+              [ngClass]="aula.estado_visual || 'LIBRE'"
+              [class.seleccionada]="aula.id === aulaSeleccionada()?.id"
+              (click)="seleccionarAula(aula)"
+            >
+              @if (imagenUrl(aula); as thumbUrl) {
+                <img [src]="thumbUrl" [alt]="'Foto de ' + aula.nombre" class="list-card-thumb" />
+              }
+              <div class="list-card-top">
+                <div>
+                  <span class="aula-cod">{{ aula.codigo }}</span>
+                  <h3>{{ aula.nombre }}</h3>
+                </div>
+                <span class="badge-estado" [ngClass]="aula.estado_visual || 'LIBRE'">
+                  {{ etiquetaEstado(aula.estado_visual) }}
+                </span>
+              </div>
+
+              <div class="list-card-meta">
+                <span><i class="material-symbols-outlined">groups</i> Cap. {{ aula.capacidad }}</span>
+                @if (aula.area_m2) {
+                  <span><i class="material-symbols-outlined">square_foot</i> {{ aula.area_m2 }} m²</span>
+                }
+                @if (aula.fallas_count > 0) {
+                  <span class="tag-falla">
+                    <i class="material-symbols-outlined">warning</i> {{ aula.fallas_count }} falla(s)
+                  </span>
+                }
+              </div>
+
+              @if (aula.equipamientos.length > 0) {
+                <div class="eq-icons-row">
+                  @for (eq of aula.equipamientos.slice(0, 5); track eq.id) {
+                    <span
+                      class="eq-mini"
+                      [class.con-falla]="eq.estado !== 'OPERATIVO'"
+                      [title]="eq.nombre + ' (x' + eq.cantidad + ')'"
+                    >
+                      <span class="material-symbols-outlined">{{ eq.icono }}</span>
+                    </span>
+                  }
+                </div>
+              }
+            </button>
+          } @empty {
+            <div class="card-panel empty-box">
+              <span class="material-symbols-outlined">search_off</span>
+              <p>No hay aulas que coincidan con el filtro en este piso.</p>
+            </div>
+          }
+        </div>
+      }
+    </div>
+
+    <!-- Drawer lateral de características, foto, fallas y reserva -->
+    @if (aulaSeleccionada(); as aula) {
+      <aside class="detail-drawer card-panel">
+        <div class="drawer-header">
+          <div>
+            <span class="drawer-code">{{ aula.codigo }} · {{ aula.tipo_display }}</span>
+            <h2>{{ aula.nombre }}</h2>
+            <p>{{ aula.edificio_nombre }} · {{ aula.piso_nombre }}</p>
+          </div>
+          <button type="button" class="icon-btn" (click)="cerrarDetalle()" title="Cerrar">
+            <span class="material-symbols-outlined">close</span>
+          </button>
+        </div>
+
+        <!-- Imagen del aula -->
+        <div class="aula-photo-wrap">
+          @if (imagenUrl(aula); as imgSrc) {
+            <img
+              [src]="imgSrc"
+              [alt]="'Foto de ' + aula.nombre"
+              class="aula-photo"
+              (click)="imagenAmpliadaUrl.set(imgSrc)"
+              title="Clic para ampliar imagen"
+            />
+            <span class="zoom-hint">
+              <span class="material-symbols-outlined">zoom_in</span> Ampliar
+            </span>
+          } @else {
+            <div class="aula-photo-placeholder">
+              <span class="material-symbols-outlined">photo_camera</span>
+              <span>Sin fotografía registrada</span>
+            </div>
+          }
+        </div>
+
+        <!-- Métricas y estado -->
+        <div class="drawer-metrics">
+          <div>
+            <small>Estado</small>
+            <span class="badge-estado" [ngClass]="aula.estado_visual || 'LIBRE'">
+              {{ etiquetaEstado(aula.estado_visual) }}
+            </span>
+          </div>
+          <div>
+            <small>Capacidad</small>
+            <strong>{{ aula.capacidad }} personas</strong>
+          </div>
+          <div>
+            <small>Área</small>
+            <strong>{{ aula.area_m2 ? aula.area_m2 + ' m²' : '—' }}</strong>
+          </div>
+        </div>
+
+        @if (aula.observaciones) {
+          <p class="drawer-obs">{{ aula.observaciones }}</p>
+        }
+
+        @if (aula.en_mantenimiento) {
+          <div class="alert-box warning">
+            <span class="material-symbols-outlined">engineering</span>
+            <span>
+              En mantenimiento{{ aula.motivo_mantenimiento ? ': ' + aula.motivo_mantenimiento : '.' }}
+            </span>
+          </div>
+        }
+
+        <!-- Ocupación actual visible -->
+        @if (aula.reserva_actual; as resActual) {
+          <div class="ocupacion-box" [ngClass]="resActual.estado">
+            <div class="oc-title">
+              <span class="material-symbols-outlined">
+                {{ resActual.estado === 'OCUPADA' ? 'person_pin_circle' : 'schedule' }}
+              </span>
+              <strong>
+                {{ resActual.estado === 'OCUPADA' ? 'Actualmente ocupada' : 'Reserva activa / próxima' }}
+              </strong>
+            </div>
+            <p>
+              Horario: <strong>{{ resActual.hora_inicio }} – {{ resActual.hora_fin }}</strong>
+              @if (auth.rolActual() === 'ADMIN' || auth.rolActual() === 'ADMINISTRATIVO' || resActual.es_mia) {
+                <br />Docente: <strong>{{ resActual.docente_nombre }}</strong>
+                @if (resActual.motivo) {
+                  <br />Motivo: {{ resActual.motivo }}
+                }
+              }
+            </p>
+          </div>
+        }
+
+        <!-- Equipamiento del aula -->
+        <div class="drawer-section">
+          <h3>Equipamiento y estado</h3>
+          @if (aula.equipamientos.length === 0) {
+            <p class="muted-sm">No hay equipamiento registrado para esta aula.</p>
+          } @else {
+            <ul class="eq-list">
+              @for (eq of aula.equipamientos; track eq.id) {
+                <li [class.eq-falla]="eq.estado !== 'OPERATIVO'">
+                  <div class="eq-left">
+                    <span class="material-symbols-outlined eq-ico">{{ eq.icono }}</span>
+                    <div>
+                      <strong>{{ eq.nombre }} (x{{ eq.cantidad }})</strong>
+                      @if (eq.observacion) {
+                        <small>{{ eq.observacion }}</small>
+                      }
+                    </div>
+                  </div>
+                  <div class="eq-right">
+                    <span class="badge-estado" [ngClass]="eq.estado">
+                      {{ eq.estado_display }}
+                    </span>
+                    @if ((auth.rolActual() === 'DOCENTE' || auth.rolActual() === 'ADMIN') && eq.estado === 'OPERATIVO') {
+                      <button
+                        type="button"
+                        class="btn-link-falla"
+                        (click)="abrirReporteFalla(eq)"
+                        title="Reportar falla en este equipo"
+                      >
+                        Reportar falla
+                      </button>
+                    }
+                  </div>
+                </li>
+              }
+            </ul>
+          }
+
+          @if (equipoFallaObjetivo(); as eqObj) {
+            <div class="falla-inline-form">
+              <label>Reportar falla en <strong>{{ eqObj.nombre }}</strong>:</label>
+              <input
+                type="text"
+                class="form-control"
+                [ngModel]="obsFalla()"
+                (ngModelChange)="obsFalla.set($event)"
+                placeholder="Ej. Cable HDMI dañado o no da imagen"
+              />
+              <div class="falla-actions">
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="equipoFallaObjetivo.set(null)"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  [disabled]="!obsFalla().trim() || enviandoFalla()"
+                  (click)="enviarReporteFalla()"
+                >
+                  {{ enviandoFalla() ? 'Enviando...' : 'Enviar reporte' }}
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Agenda de reservas de hoy en esta aula -->
+        @if (aula.reservas_hoy && aula.reservas_hoy.length > 0) {
+          <div class="drawer-section">
+            <h3>Reservas de hoy</h3>
+            <div class="agenda-list">
+              @for (r of aula.reservas_hoy; track r.id) {
+                <div class="agenda-item">
+                  <span>{{ r.hora_inicio }} – {{ r.hora_fin }}</span>
+                  <span class="badge-estado" [ngClass]="r.estado">
+                    {{ r.estado === 'OCUPADA' ? 'Ocupada' : 'Reservada' }}
+                  </span>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Formulario de Reserva (solo Docentes) -->
+        @if (auth.rolActual() === 'DOCENTE' && aula.activa && aula.reservable && !aula.en_mantenimiento) {
+          <div class="drawer-section reserva-form-box">
+            <h3>Reservar esta aula (hoy)</h3>
+
+            @if (reservaError()) {
+              <div class="alert-box error">
+                <span class="material-symbols-outlined">error</span>
+                <span>{{ reservaError() }}</span>
+              </div>
+            }
+            @if (reservaExito()) {
+              <div class="alert-box success">
+                <span class="material-symbols-outlined">check_circle</span>
+                <span>{{ reservaExito() }}</span>
+              </div>
+            }
+
+            <div class="time-grid">
+              <div>
+                <label>Hora inicio</label>
+                <select
+                  class="form-select"
+                  [ngModel]="resHoraInicio()"
+                  (ngModelChange)="onCambioResHoraInicio($event)"
+                >
+                  @for (h of horasInicioOpciones(); track h) {
+                    <option [value]="h">{{ h }}</option>
+                  }
+                </select>
+              </div>
+              <div>
+                <label>Hora fin</label>
+                <select
+                  class="form-select"
+                  [ngModel]="resHoraFin()"
+                  (ngModelChange)="resHoraFin.set($event)"
+                >
+                  @for (h of horasFinOpciones(); track h) {
+                    <option [value]="h">{{ h }}</option>
+                  }
+                </select>
+              </div>
+            </div>
+
+            <div class="quick-durations">
+              <span>Duración ({{ duracionTexto() }}):</span>
+              <button type="button" (click)="aplicarDuracionRapida(60)">1 h</button>
+              <button type="button" (click)="aplicarDuracionRapida(90)">1h 30m</button>
+              <button type="button" (click)="aplicarDuracionRapida(120)">2 h</button>
+              <button type="button" (click)="aplicarDuracionRapida(180)">3 h</button>
+              <button type="button" (click)="aplicarDuracionRapida(300)">5 h</button>
+              <button type="button" (click)="aplicarDuracionRapida(420)">7 h</button>
+            </div>
+
+            <div class="motivo-field">
+              <label>Asignatura o motivo (opcional)</label>
+              <input
+                type="text"
+                class="form-control"
+                [ngModel]="resMotivo()"
+                (ngModelChange)="resMotivo.set($event)"
+                placeholder="Ej. Programación Web II"
+                maxlength="180"
+              />
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-primary btn-reservar"
+              [disabled]="reservando()"
+              (click)="confirmarReserva()"
+            >
+              <span class="material-symbols-outlined">event_available</span>
+              <span>{{ reservando() ? 'Registrando reserva...' : 'Confirmar reserva' }}</span>
+            </button>
+            <small class="hint-qr">
+              Tienes {{ configuracion()?.minutos_tolerancia_qr || 15 }} min después de la hora de inicio para escanear el QR del aula.
+            </small>
+          </div>
+        }
+      </aside>
+    }
+  </div>
+</div>
+
+<!-- Lightbox para ampliar la foto del aula -->
+@if (imagenAmpliadaUrl(); as imgUrl) {
+  <div class="modal-backdrop" (click)="imagenAmpliadaUrl.set(null)">
+    <div class="lightbox-card" (click)="$event.stopPropagation()">
+      <button
+        type="button"
+        class="icon-btn lightbox-close"
+        (click)="imagenAmpliadaUrl.set(null)"
+      >
+        <span class="material-symbols-outlined">close</span>
+      </button>
+      <img [src]="imgUrl" alt="Vista ampliada del aula" />
+    </div>
+  </div>
+}

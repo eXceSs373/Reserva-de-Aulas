@@ -1,0 +1,152 @@
+<div class="login-page">
+  <div class="login-overlay"></div>
+
+  <header class="login-header">
+    <div class="inst-brand">
+      <div class="logo-box">
+        <img src="logos/ISTS.svg" alt="ISTS" />
+      </div>
+      <div class="inst-text">
+        <span>TECNOLÓGICO</span>
+        <strong>SUDAMERICANO</strong>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div class="platform-tag">
+        <span class="material-symbols-outlined">meeting_room</span>
+        <span>RESERVA DE AULAS</span>
+      </div>
+      <button
+        type="button"
+        class="theme-toggle-btn"
+        (click)="theme.toggleTheme()"
+        [title]="theme.isDark() ? 'Modo claro' : 'Modo oscuro'"
+      >
+        <span class="material-symbols-outlined">
+          {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+        </span>
+      </button>
+    </div>
+  </header>
+
+  <main class="login-content">
+    <section class="hero-copy">
+      <span class="pill-tag">Plataforma Institucional</span>
+      <h1>Gestiona y reserva aulas de forma clara y segura.</h1>
+      <p>
+        Consulta la disponibilidad en tiempo real de los edificios Don Daniel y Status,
+        reserva tu espacio de 15:00 a 22:00 y confirma tu ingreso con el QR de la puerta.
+      </p>
+      <div class="status-pills">
+        <span class="dot-pill libre"><i></i> Libre</span>
+        <span class="dot-pill reservada"><i></i> Reservada</span>
+        <span class="dot-pill ocupada"><i></i> Ocupada</span>
+      </div>
+    </section>
+
+    <section class="login-card">
+      <div class="card-brand">
+        <img src="logos/ISTS.svg" alt="Logo ISTS" />
+        <div>
+          <h2>Iniciar sesión</h2>
+          <p>Ingresa con tu cuenta institucional habilitada</p>
+        </div>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="alert-box error" role="alert">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorMsg() }}</span>
+        </div>
+      }
+
+      <form [formGroup]="form" (ngSubmit)="onSubmit()" class="login-form">
+        <div class="field-group">
+          <label for="email">Correo institucional</label>
+          <div class="input-icon-wrap">
+            <span class="material-symbols-outlined">mail</span>
+            <input
+              id="email"
+              type="email"
+              formControlName="email"
+              placeholder="usuario@ists.edu.ec"
+              autocomplete="email"
+            />
+          </div>
+          @if (form.controls.email.touched && form.controls.email.invalid) {
+            <small class="field-err">Ingresa un correo válido.</small>
+          }
+        </div>
+
+        <div class="field-group">
+          <label for="password">Contraseña</label>
+          <div class="input-icon-wrap">
+            <span class="material-symbols-outlined">lock</span>
+            <input
+              id="password"
+              [type]="verPassword() ? 'text' : 'password'"
+              formControlName="password"
+              placeholder="••••••••"
+              autocomplete="current-password"
+            />
+            <button
+              type="button"
+              class="eye-btn"
+              (click)="verPassword.set(!verPassword())"
+              tabindex="-1"
+            >
+              <span class="material-symbols-outlined">
+                {{ verPassword() ? 'visibility_off' : 'visibility' }}
+              </span>
+            </button>
+          </div>
+          @if (form.controls.password.touched && form.controls.password.invalid) {
+            <small class="field-err">Ingresa tu contraseña (mínimo 4 caracteres).</small>
+          }
+        </div>
+
+        <button type="submit" class="btn-submit" [disabled]="cargando()">
+          @if (cargando()) {
+            <span>Verificando acceso...</span>
+          } @else {
+            <span>Ingresar al sistema</span>
+            <span class="material-symbols-outlined">arrow_forward</span>
+          }
+        </button>
+      </form>
+
+      <div class="divider">
+        <span>Acceso corporativo</span>
+      </div>
+
+      <button
+        type="button"
+        class="btn-microsoft"
+        (click)="mostrarInfoMicrosoft()"
+        aria-disabled="true"
+        title="La autenticación con Microsoft Entra ID se habilitará próximamente"
+      >
+        <svg width="18" height="18" viewBox="0 0 21 21" aria-hidden="true">
+          <rect x="1" y="1" width="9" height="9" fill="#f25022" />
+          <rect x="11" y="1" width="9" height="9" fill="#7fba00" />
+          <rect x="1" y="11" width="9" height="9" fill="#00a4ef" />
+          <rect x="11" y="11" width="9" height="9" fill="#ffb900" />
+        </svg>
+        <span>Acceder con cuenta Microsoft</span>
+        <span class="soon-badge">Próximamente</span>
+      </button>
+
+      @if (avisoMicrosoft()) {
+        <p class="ms-note">
+          El inicio de sesión con Microsoft 365 (Entra ID) está preparado y se habilitará cuando el instituto active la integración.
+        </p>
+      }
+
+      <p class="footer-note">
+        El acceso es exclusivo para personal autorizado del ISTS. Si necesitas una cuenta, solicítala a Administración.
+      </p>
+    </section>
+  </main>
+  <div class="ists-color-strip"></div>
+</div>

@@ -1,0 +1,145 @@
+.rep-panel {
+  padding: 1.4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.rep-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  flex-wrap: wrap;
+
+  h1 {
+    margin: 0 0 0.2rem;
+    font-size: 1.35rem;
+  }
+  p {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--texto-secundario);
+  }
+}
+
+.rep-filters {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+
+  label {
+    display: block;
+    font-size: 0.76rem;
+    font-weight: 600;
+    color: var(--texto-secundario);
+    margin-bottom: 0.25rem;
+  }
+
+  .filter-btns {
+    display: flex;
+    gap: 0.45rem;
+  }
+}
+
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.75rem;
+}
+
+.kpi-box {
+  padding: 0.9rem 1rem;
+  border-radius: 12px;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borde-tarjetas);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+
+  small {
+    font-size: 0.75rem;
+    color: var(--texto-placeholder);
+  }
+  strong {
+    font-size: 1.5rem;
+  }
+
+  &.libre strong {
+    color: var(--estado-libre-text);
+  }
+  &.expirada strong {
+    color: var(--estado-reservada-text);
+  }
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1rem;
+}
+
+.chart-card {
+  padding: 1rem;
+  border-radius: 12px;
+  background: var(--bg-elevado);
+  border: 1px solid var(--borde-tarjetas);
+
+  h3 {
+    margin: 0 0 0.75rem;
+    font-size: 0.95rem;
+  }
+
+  .canvas-wrap {
+    height: 270px;
+    position: relative;
+  }
+
+  .empty-chart {
+    color: var(--texto-placeholder);
+    font-size: 0.84rem;
+    padding: 2rem 0;
+    text-align: center;
+  }
+}
+
+.docentes-section {
+  h3 {
+    margin: 0 0 0.75rem;
+    font-size: 1rem;
+  }
+}
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+
+  th,
+  td {
+    padding: 0.65rem 0.75rem;
+    text-align: left;
+    border-bottom: 1px solid var(--borde-suave);
+  }
+
+  th {
+    font-size: 0.74rem;
+    text-transform: uppercase;
+    color: var(--texto-placeholder);
+  }
+
+  small {
+    color: var(--texto-placeholder);
+  }
+}
+
+@media (max-width: 900px) {
+  .charts-grid {
+    grid-template-columns: 1fr;
+  }
+}

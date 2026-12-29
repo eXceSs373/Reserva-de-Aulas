@@ -1,0 +1,144 @@
+<div class="page-container">
+  <section class="card-panel rep-panel">
+    <div class="rep-header">
+      <div>
+        <h1>Reportes y Analíticas de Uso</h1>
+        <p>Aulas más reservadas, horas pico, cumplimiento de check-in QR y actividad por docente.</p>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="exportarCsv()">
+        <span class="material-symbols-outlined">download</span>
+        <span>Exportar CSV</span>
+      </button>
+    </div>
+
+    <div class="rep-filters">
+      <div>
+        <label>Desde</label>
+        <input
+          type="date"
+          class="form-control"
+          [ngModel]="fechaInicio()"
+          (ngModelChange)="fechaInicio.set($event)"
+        />
+      </div>
+      <div>
+        <label>Hasta</label>
+        <input
+          type="date"
+          class="form-control"
+          [ngModel]="fechaFin()"
+          (ngModelChange)="fechaFin.set($event)"
+        />
+      </div>
+      <div>
+        <label>Edificio</label>
+        <select
+          class="form-select"
+          [ngModel]="edificioId()"
+          (ngModelChange)="edificioId.set($event ? +$event : null)"
+        >
+          <option [ngValue]="null">Todos</option>
+          @for (e of edificios(); track e.id) {
+            <option [ngValue]="e.id">{{ e.nombre }}</option>
+          }
+        </select>
+      </div>
+      <div class="filter-btns">
+        <button type="button" class="btn btn-primary btn-sm" (click)="cargarReportes()">
+          Aplicar filtros
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="limpiarFiltros()">
+          Limpiar
+        </button>
+      </div>
+    </div>
+
+    @if (resumen(); as r) {
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <small>Total reservas</small>
+          <strong>{{ r.total_reservas }}</strong>
+        </div>
+        <div class="kpi-box libre">
+          <small>Confirmadas (QR)</small>
+          <strong>{{ r.confirmadas }}</strong>
+        </div>
+        <div class="kpi-box expirada">
+          <small>Expiradas (15 min)</small>
+          <strong>{{ r.expiradas }}</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Tasa confirmación</small>
+          <strong>{{ r.tasa_confirmacion }}%</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Equipos con falla</small>
+          <strong>{{ r.equipos_con_falla }}</strong>
+        </div>
+      </div>
+    }
+
+    <div class="charts-grid">
+      <div class="chart-card">
+        <h3>Aulas más reservadas</h3>
+        @if (aulasPopulares().length === 0) {
+          <p class="empty-chart">Aún no hay reservas en el rango seleccionado.</p>
+        } @else {
+          <div class="canvas-wrap">
+            <canvas #aulasCanvas></canvas>
+          </div>
+        }
+      </div>
+
+      <div class="chart-card">
+        <h3>Horas pico de demanda</h3>
+        @if (horasPico().length === 0) {
+          <p class="empty-chart">Sin datos de franjas horarias.</p>
+        } @else {
+          <div class="canvas-wrap">
+            <canvas #horasCanvas></canvas>
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="docentes-section">
+      <h3>Actividad por docente</h3>
+      @if (docentesActividad().length === 0) {
+        <p class="empty-chart">No hay actividad de docentes registrada en este rango.</p>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Docente</th>
+                <th>Correo</th>
+                <th>Total</th>
+                <th>Confirmadas</th>
+                <th>Expiradas</th>
+                <th>Canceladas</th>
+                <th>Horas uso</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (d of docentesActividad(); track d.docente_id) {
+                <tr>
+                  <td>
+                    <strong>{{ d.nombre }}</strong><br />
+                    <small>{{ d.departamento || '—' }}</small>
+                  </td>
+                  <td>{{ d.email }}</td>
+                  <td>{{ d.total_reservas }}</td>
+                  <td><span class="badge-estado LIBRE">{{ d.confirmadas }}</span></td>
+                  <td><span class="badge-estado EXPIRADA">{{ d.expiradas }}</span></td>
+                  <td>{{ d.canceladas }}</td>
+                  <td><strong>{{ d.horas_uso }} h</strong></td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+  </section>
+</div>

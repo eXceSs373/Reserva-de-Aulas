@@ -1,0 +1,115 @@
+<div class="page-container">
+  <app-banner-contador-reserva
+    [reservaPendiente]="pendiente()"
+    [reservaOcupada]="ocupada()"
+    [serverNowIso]="serverNow()"
+    (actualizado)="cargar()"
+  />
+
+  <section class="card-panel reservas-panel">
+    <div class="panel-top">
+      <div>
+        <h1>Mis Reservas de Aulas</h1>
+        <p>Consulta tus reservas activas del día e historial reciente.</p>
+      </div>
+      <div class="top-actions">
+        <a class="btn btn-primary btn-sm" routerLink="/mapa">
+          <span class="material-symbols-outlined">add</span>
+          <span>Nueva reserva</span>
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="cargar()">
+          <span class="material-symbols-outlined">refresh</span>
+          <span>Actualizar</span>
+        </button>
+      </div>
+    </div>
+
+    @if (feedback()) {
+      <div class="alert-box info">
+        <span class="material-symbols-outlined">info</span>
+        <span>{{ feedback() }}</span>
+      </div>
+    }
+
+    <div class="tabs-bar">
+      <button
+        type="button"
+        [class.active]="tab() === 'ACTIVAS'"
+        (click)="tab.set('ACTIVAS')"
+      >
+        Activas hoy ({{ activas().length }})
+      </button>
+      <button
+        type="button"
+        [class.active]="tab() === 'HISTORIAL'"
+        (click)="tab.set('HISTORIAL')"
+      >
+        Historial ({{ historial().length }})
+      </button>
+    </div>
+
+    @if (cargando()) {
+      <p class="empty-text">Cargando reservas...</p>
+    } @else {
+      @let lista = tab() === 'ACTIVAS' ? activas() : historial();
+      @if (lista.length === 0) {
+        <div class="empty-box">
+          <span class="material-symbols-outlined">event_busy</span>
+          <p>
+            {{
+              tab() === 'ACTIVAS'
+                ? 'No tienes reservas activas para hoy.'
+                : 'Aún no registras historial de reservas.'
+            }}
+          </p>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Fecha</th>
+                <th>Aula / Edificio</th>
+                <th>Horario</th>
+                <th>Motivo</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (r of lista; track r.id) {
+                <tr>
+                  <td>{{ r.fecha }}</td>
+                  <td>
+                    <strong>{{ r.aula_nombre }}</strong> ({{ r.aula_codigo }})<br />
+                    <small>{{ r.edificio_nombre }} · {{ r.piso_nombre }}</small>
+                  </td>
+                  <td>{{ r.hora_inicio_str }} – {{ r.hora_fin_str }}</td>
+                  <td>{{ r.motivo || '—' }}</td>
+                  <td>
+                    <span class="badge-estado" [ngClass]="r.estado">{{ r.estado_display }}</span>
+                  </td>
+                  <td>
+                    <div class="row-actions">
+                      @if (r.estado === 'RESERVADA') {
+                        <a class="btn btn-primary btn-sm" routerLink="/checkin">Escanear QR</a>
+                        <button type="button" class="btn btn-danger btn-sm" (click)="cancelar(r.id)">
+                          Cancelar
+                        </button>
+                      }
+                      @if (r.estado === 'OCUPADA') {
+                        <button type="button" class="btn btn-danger btn-sm" (click)="finalizar(r.id)">
+                          Liberar aula
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    }
+  </section>
+</div>

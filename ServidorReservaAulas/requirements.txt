@@ -1,0 +1,8 @@
+Django>=6.0,<7.0
+djangorestframework>=3.16
+django-cors-headers>=4.7
+PyMySQL>=1.1
+Pillow>=10.0
+qrcode[pil]>=8.0
+tzdata>=2025.1
+cryptography>=43.0

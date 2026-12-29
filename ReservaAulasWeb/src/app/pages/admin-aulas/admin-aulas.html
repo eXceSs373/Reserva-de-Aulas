@@ -1,0 +1,531 @@
+<div class="page-container">
+  <section class="card-panel admin-panel">
+    <div class="admin-head">
+      <div>
+        <h1>Gestión de Aulas, Equipamiento y QR</h1>
+        <p>Administra aulas, fotografías, recursos tecnológicos, códigos QR inmutables y horarios.</p>
+      </div>
+      @if (tab() === 'AULAS') {
+        <button type="button" class="btn btn-primary" (click)="abrirModalNuevaAula()">
+          <span class="material-symbols-outlined">add</span>
+          <span>Nueva Aula</span>
+        </button>
+      }
+    </div>
+
+    @if (mensaje()) {
+      <div class="alert-box success">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>{{ mensaje() }}</span>
+      </div>
+    }
+
+    <div class="tabs-bar">
+      <button type="button" [class.active]="tab() === 'AULAS'" (click)="tab.set('AULAS')">
+        Aulas y Espacios ({{ aulas().length }})
+      </button>
+      <button type="button" [class.active]="tab() === 'CATALOGO'" (click)="tab.set('CATALOGO')">
+        Catálogo de Equipamiento ({{ tiposEquipamiento().length }})
+      </button>
+      <button type="button" [class.active]="tab() === 'CONFIG'" (click)="tab.set('CONFIG')">
+        Configuración y Horarios
+      </button>
+    </div>
+
+    <!-- TAB 1: AULAS -->
+    @if (tab() === 'AULAS') {
+      <div class="filters-bar">
+        <input
+          type="text"
+          class="form-control search-inp"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event)"
+          placeholder="Buscar por código, nombre o piso..."
+        />
+        <select
+          class="form-select edif-sel"
+          [ngModel]="filtroEdificioId()"
+          (ngModelChange)="filtroEdificioId.set($event ? +$event : null)"
+        >
+          <option [ngValue]="null">Todos los edificios</option>
+          @for (e of edificios(); track e.id) {
+            <option [ngValue]="e.id">{{ e.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th>Foto</th>
+              <th>Código / Aula</th>
+              <th>Ubicación</th>
+              <th>Tipo / Cap.</th>
+              <th>Equipamiento</th>
+              <th>Estado</th>
+              <th>Acciones</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (a of aulasFiltradas(); track a.id) {
+              <tr>
+                <td>
+                  @if (a.imagen_url) {
+                    <img [src]="a.imagen_url" [alt]="a.nombre" class="thumb-img" />
+                  } @else {
+                    <div class="thumb-empty">
+                      <span class="material-symbols-outlined">image</span>
+                    </div>
+                  }
+                </td>
+                <td>
+                  <strong>{{ a.codigo }}</strong><br />
+                  <span>{{ a.nombre }}</span>
+                </td>
+                <td>
+                  {{ a.edificio_nombre }}<br />
+                  <small>{{ a.piso_nombre }}</small>
+                </td>
+                <td>
+                  {{ a.tipo_display }}<br />
+                  <small>{{ a.capacidad }} pers. @if (a.area_m2) { · {{ a.area_m2 }} m² }</small>
+                </td>
+                <td>
+                  <span>{{ a.equipamientos.length }} ítem(s)</span>
+                  @if (a.fallas_count > 0) {
+                    <br /><small class="text-danger">{{ a.fallas_count }} con falla</small>
+                  }
+                </td>
+                <td>
+                  @if (!a.activa) {
+                    <span class="badge-estado INACTIVA">Inactiva</span>
+                  } @else if (a.en_mantenimiento) {
+                    <span class="badge-estado MANTENIMIENTO">Mantenimiento</span>
+                  } @else {
+                    <span class="badge-estado LIBRE">Habilitada</span>
+                  }
+                </td>
+                <td>
+                  <div class="row-actions">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="abrirModalEditarAula(a)">
+                      Editar
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="abrirModalEquipamientos(a)">
+                      Equipos
+                    </button>
+                    <button type="button" class="btn btn-primary btn-sm" (click)="abrirModalQr(a)">
+                      <span class="material-symbols-outlined">qr_code_2</span>
+                      <span>QR</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+
+    <!-- TAB 2: CATALOGO EQUIPAMIENTO -->
+    @if (tab() === 'CATALOGO') {
+      <div class="catalogo-add">
+        <input
+          type="text"
+          class="form-control"
+          [ngModel]="nuevoEqNombre()"
+          (ngModelChange)="nuevoEqNombre.set($event)"
+          placeholder="Nombre del equipo (ej. Pizarra interactiva)"
+        />
+        <select
+          class="form-select icon-sel"
+          [ngModel]="nuevoEqIcono()"
+          (ngModelChange)="nuevoEqIcono.set($event)"
+        >
+          <option value="tv">Televisor (tv)</option>
+          <option value="videocam">Proyector (videocam)</option>
+          <option value="settings_input_hdmi">Cable HDMI</option>
+          <option value="computer">Computadoras</option>
+          <option value="speaker">Audio / Parlantes</option>
+          <option value="mic">Micrófono</option>
+          <option value="draw">Pizarra</option>
+          <option value="lightbulb">Iluminación</option>
+          <option value="electrical_services">Extensión eléctrica</option>
+          <option value="devices_other">Otro equipo</option>
+        </select>
+        <button type="button" class="btn btn-primary" (click)="crearTipoEquipamiento()">
+          Añadir al catálogo
+        </button>
+      </div>
+
+      <div class="catalogo-grid">
+        @for (t of tiposEquipamiento(); track t.id) {
+          <div class="cat-item">
+            <div class="cat-left">
+              <span class="material-symbols-outlined">{{ t.icono }}</span>
+              <strong>{{ t.nombre }}</strong>
+            </div>
+            <button
+              type="button"
+              class="btn btn-sm"
+              [class.btn-secondary]="t.activo"
+              [class.btn-danger]="!t.activo"
+              (click)="toggleActivoTipoEq(t)"
+            >
+              {{ t.activo ? 'Activo' : 'Inactivo' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+
+    <!-- TAB 3: CONFIGURACIÓN -->
+    @if (tab() === 'CONFIG' && configForm(); as cfg) {
+      <div class="config-grid">
+        <div class="field">
+          <label>Inicio jornada tarde/noche</label>
+          <input type="time" class="form-control" [(ngModel)]="cfg.hora_inicio_nocturna" />
+        </div>
+        <div class="field">
+          <label>Fin jornada tarde/noche</label>
+          <input type="time" class="form-control" [(ngModel)]="cfg.hora_fin_nocturna" />
+        </div>
+        <div class="field">
+          <label>Tolerancia para escanear QR (minutos)</label>
+          <input type="number" class="form-control" [(ngModel)]="cfg.minutos_tolerancia_qr" min="1" max="60" />
+        </div>
+        <div class="field">
+          <label>Anticipación permitida para check-in (minutos)</label>
+          <input type="number" class="form-control" [(ngModel)]="cfg.minutos_anticipacion_checkin" min="0" max="30" />
+        </div>
+
+        <div class="field full-row">
+          <label class="check-label">
+            <input type="checkbox" [(ngModel)]="cfg.jornada_matutina_habilitada" />
+            <span>Habilitar jornada matutina (apartado futuro)</span>
+          </label>
+          <small class="muted">
+            Por defecto está deshabilitada para que los docentes solo reserven de 15:00 a 22:00. Puedes activarla cuando el instituto habilite reservas en la mañana.
+          </small>
+        </div>
+
+        @if (cfg.jornada_matutina_habilitada) {
+          <div class="field">
+            <label>Inicio jornada matutina</label>
+            <input type="time" class="form-control" [(ngModel)]="cfg.hora_inicio_matutina" />
+          </div>
+          <div class="field">
+            <label>Fin jornada matutina</label>
+            <input type="time" class="form-control" [(ngModel)]="cfg.hora_fin_matutina" />
+          </div>
+        }
+
+        <div class="field full-row">
+          <button
+            type="button"
+            class="btn btn-primary"
+            [disabled]="guardandoConfig()"
+            (click)="guardarConfiguracion()"
+          >
+            {{ guardandoConfig() ? 'Guardando...' : 'Guardar configuración' }}
+          </button>
+        </div>
+      </div>
+    }
+  </section>
+</div>
+
+<!-- MODAL CREAR / EDITAR AULA -->
+@if (modalAulaAbierto()) {
+  <div class="modal-backdrop" (click)="modalAulaAbierto.set(false)">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ aulaEditando() ? 'Editar Aula (' + aulaEditando()!.codigo + ')' : 'Nueva Aula' }}</h3>
+        <button type="button" class="icon-btn" (click)="modalAulaAbierto.set(false)">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="alert-box error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorMsg() }}</span>
+        </div>
+      }
+
+      <div class="form-grid">
+        <div class="field">
+          <label>Edificio y Piso *</label>
+          <select
+            class="form-select"
+            [ngModel]="formPisoId()"
+            (ngModelChange)="formPisoId.set(+$event)"
+          >
+            @for (e of edificios(); track e.id) {
+              <optgroup [label]="e.nombre">
+                @for (p of e.pisos; track p.id) {
+                  <option [ngValue]="p.id">{{ e.nombre }} — {{ p.nombre }}</option>
+                }
+              </optgroup>
+            }
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Código único *</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formCodigo()"
+            (ngModelChange)="formCodigo.set($event)"
+            placeholder="Ej. DD-A19"
+          />
+        </div>
+
+        <div class="field">
+          <label>Nombre *</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formNombre()"
+            (ngModelChange)="formNombre.set($event)"
+            placeholder="Ej. Aula 19"
+          />
+        </div>
+
+        <div class="field">
+          <label>Tipo de espacio</label>
+          <select
+            class="form-select"
+            [ngModel]="formTipo()"
+            (ngModelChange)="formTipo.set($event)"
+          >
+            <option value="AULA">Aula</option>
+            <option value="LABORATORIO">Laboratorio</option>
+            <option value="AUDITORIO">Auditorio</option>
+            <option value="BIBLIOTECA">Biblioteca</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Capacidad (personas)</label>
+          <input
+            type="number"
+            class="form-control"
+            [ngModel]="formCapacidad()"
+            (ngModelChange)="formCapacidad.set(+$event)"
+            min="1"
+          />
+        </div>
+
+        <div class="field">
+          <label>Área (m²)</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formArea()"
+            (ngModelChange)="formArea.set($event)"
+            placeholder="Ej. 42.0"
+          />
+        </div>
+
+        <div class="field full-row">
+          <label>Fotografía del aula (JPG, PNG o WEBP · máx. 5 MB)</label>
+          <div class="upload-row">
+            <input type="file" accept="image/jpeg,image/png,image/webp" (change)="onArchivoSeleccionado($event)" />
+            @if (previewImagenUrl()) {
+              <div class="preview-box">
+                <img [src]="previewImagenUrl()!" alt="Vista previa" />
+                <button type="button" class="btn btn-danger btn-sm" (click)="quitarImagenSeleccionada()">
+                  Quitar foto
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+
+        <div class="field full-row">
+          <label>Observaciones</label>
+          <textarea
+            rows="2"
+            class="form-control"
+            [ngModel]="formObservaciones()"
+            (ngModelChange)="formObservaciones.set($event)"
+          ></textarea>
+        </div>
+
+        <div class="field full-row checks-row">
+          <label class="check-label">
+            <input type="checkbox" [ngModel]="formActiva()" (ngModelChange)="formActiva.set($event)" />
+            <span>Aula activa</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" [ngModel]="formReservable()" (ngModelChange)="formReservable.set($event)" />
+            <span>Permitir reservas</span>
+          </label>
+          <label class="check-label">
+            <input type="checkbox" [ngModel]="formMantenimiento()" (ngModelChange)="formMantenimiento.set($event)" />
+            <span>En mantenimiento</span>
+          </label>
+        </div>
+
+        @if (formMantenimiento()) {
+          <div class="field full-row">
+            <label>Motivo de mantenimiento</label>
+            <input
+              type="text"
+              class="form-control"
+              [ngModel]="formMotivoMant()"
+              (ngModelChange)="formMotivoMant.set($event)"
+              placeholder="Ej. Reparación eléctrica"
+            />
+          </div>
+        }
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modalAulaAbierto.set(false)">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="guardandoAula()"
+          (click)="guardarAula()"
+        >
+          {{ guardandoAula() ? 'Guardando...' : 'Guardar aula' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL EQUIPAMIENTOS DEL AULA -->
+@if (modalEqAula(); as aula) {
+  <div class="modal-backdrop" (click)="modalEqAula.set(null)">
+    <div class="modal-card modal-lg" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>Equipamiento — {{ aula.nombre }} ({{ aula.codigo }})</h3>
+        <button type="button" class="icon-btn" (click)="modalEqAula.set(null)">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="eq-add-form">
+        <select
+          class="form-select"
+          [ngModel]="eqTipoId()"
+          (ngModelChange)="eqTipoId.set(+$event)"
+        >
+          @for (t of tiposEquipamiento(); track t.id) {
+            <option [ngValue]="t.id">{{ t.nombre }}</option>
+          }
+        </select>
+        <input
+          type="number"
+          class="form-control qty-inp"
+          [ngModel]="eqCantidad()"
+          (ngModelChange)="eqCantidad.set(+$event)"
+          min="1"
+          title="Cantidad"
+        />
+        <select
+          class="form-select"
+          [ngModel]="eqEstado()"
+          (ngModelChange)="eqEstado.set($event)"
+        >
+          <option value="OPERATIVO">Operativo</option>
+          <option value="FALLA">Con falla</option>
+          <option value="MANTENIMIENTO">En mantenimiento</option>
+        </select>
+        <input
+          type="text"
+          class="form-control"
+          [ngModel]="eqObservacion()"
+          (ngModelChange)="eqObservacion.set($event)"
+          placeholder="Observación (opcional)"
+        />
+        <button
+          type="button"
+          class="btn btn-primary btn-sm"
+          [disabled]="guardandoEq()"
+          (click)="agregarOActualizarEquipo()"
+        >
+          Guardar
+        </button>
+      </div>
+
+      <div class="eq-modal-list">
+        @for (eq of aula.equipamientos; track eq.id) {
+          <div class="eq-modal-row">
+            <div class="eq-m-left">
+              <span class="material-symbols-outlined">{{ eq.icono }}</span>
+              <div>
+                <strong>{{ eq.nombre }} (x{{ eq.cantidad }})</strong>
+                @if (eq.observacion) {
+                  <small>{{ eq.observacion }}</small>
+                }
+              </div>
+            </div>
+            <div class="eq-m-right">
+              <span class="badge-estado" [ngClass]="eq.estado">{{ eq.estado_display }}</span>
+              <button type="button" class="btn btn-danger btn-sm" (click)="quitarEquipoAula(eq.id)">
+                Quitar
+              </button>
+            </div>
+          </div>
+        } @empty {
+          <p class="muted">Sin equipos asignados.</p>
+        }
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL QR INMUTABLE E IMPRIMIBLE -->
+@if (modalQrAula(); as aula) {
+  <div class="modal-backdrop" (click)="cerrarModalQr()">
+    <div class="modal-card qr-print-area" (click)="$event.stopPropagation()">
+      <div class="modal-header no-print">
+        <h3>Código QR Inmutable — {{ aula.codigo }}</h3>
+        <button type="button" class="icon-btn" (click)="cerrarModalQr()">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      <div class="qr-poster">
+        <img src="logos/ISTS.svg" alt="ISTS" class="poster-logo" />
+        <div class="ists-color-strip"></div>
+        <h2>{{ aula.nombre }}</h2>
+        <p class="poster-loc">
+          {{ aula.codigo }} · {{ aula.edificio_nombre }} · {{ aula.piso_nombre }}
+        </p>
+
+        @if (cargandoQr()) {
+          <p>Generando QR...</p>
+        } @else if (qrObjectUrl(); as url) {
+          <img [src]="url" [alt]="'QR de ' + aula.codigo" class="qr-img" />
+        }
+
+        <p class="poster-inst">
+          Escanea este código QR dentro de los primeros 15 minutos de tu reserva para confirmar la ocupación del aula.
+        </p>
+        <code class="qr-uuid">ID permanente: {{ aula.qr_token }}</code>
+        <small class="qr-immutable-note no-print">
+          Este QR nunca cambia aunque modifiques el nombre, fotografía o equipamiento del aula.
+        </small>
+      </div>
+
+      <div class="modal-footer no-print">
+        <button type="button" class="btn btn-secondary" (click)="descargarQr()">
+          <span class="material-symbols-outlined">download</span>
+          <span>Descargar PNG</span>
+        </button>
+        <button type="button" class="btn btn-primary" (click)="imprimirCartelQr()">
+          <span class="material-symbols-outlined">print</span>
+          <span>Imprimir cartel</span>
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,82 @@
+<header class="navbar-wrapper no-print">
+  <nav class="navbar">
+    <a class="brand" routerLink="/mapa">
+      <div class="brand-logo-wrap">
+        <img src="logos/ISTS.svg" alt="ISTS" class="brand-logo" />
+      </div>
+      <div class="brand-text">
+        <span class="brand-title">Reserva de Aulas</span>
+        <span class="brand-sub">Tecnológico Sudamericano</span>
+      </div>
+    </a>
+
+    <div class="nav-links">
+      <a class="nav-link" routerLink="/mapa" routerLinkActive="active">
+        <span class="material-symbols-outlined">map</span>
+        <span>Mapa de Aulas</span>
+      </a>
+
+      @if (auth.rolActual() === 'DOCENTE') {
+        <a class="nav-link" routerLink="/mis-reservas" routerLinkActive="active">
+          <span class="material-symbols-outlined">event_note</span>
+          <span>Mis Reservas</span>
+        </a>
+        <a class="nav-link" routerLink="/checkin" routerLinkActive="active">
+          <span class="material-symbols-outlined">qr_code_scanner</span>
+          <span>Escanear QR</span>
+        </a>
+      }
+
+      @if (auth.rolActual() === 'ADMINISTRATIVO' || auth.rolActual() === 'ADMIN') {
+        <a class="nav-link" routerLink="/localizador" routerLinkActive="active">
+          <span class="material-symbols-outlined">person_search</span>
+          <span>Localizar Docentes</span>
+        </a>
+      }
+
+      @if (auth.rolActual() === 'ADMIN') {
+        <a class="nav-link" routerLink="/admin/aulas" routerLinkActive="active">
+          <span class="material-symbols-outlined">meeting_room</span>
+          <span>Gestión Aulas</span>
+        </a>
+        <a class="nav-link" routerLink="/admin/reportes" routerLinkActive="active">
+          <span class="material-symbols-outlined">bar_chart</span>
+          <span>Reportes</span>
+        </a>
+        <a class="nav-link" routerLink="/admin/usuarios" routerLinkActive="active">
+          <span class="material-symbols-outlined">group</span>
+          <span>Usuarios</span>
+        </a>
+      }
+    </div>
+
+    <div class="nav-actions">
+      <button
+        type="button"
+        class="theme-btn"
+        (click)="theme.toggleTheme()"
+        [title]="theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'"
+      >
+        <span class="material-symbols-outlined">
+          {{ theme.isDark() ? 'light_mode' : 'dark_mode' }}
+        </span>
+      </button>
+
+      @if (auth.usuarioActual(); as user) {
+        <div class="user-chip">
+          <div class="avatar">{{ user.iniciales }}</div>
+          <div class="user-meta">
+            <span class="user-name">{{ user.nombre_completo }}</span>
+            <span class="user-role">{{ user.rol_display }}</span>
+          </div>
+        </div>
+      }
+
+      <button type="button" class="logout-btn" (click)="auth.logout()" title="Cerrar sesión">
+        <span class="material-symbols-outlined">logout</span>
+        <span class="logout-text">Salir</span>
+      </button>
+    </div>
+  </nav>
+  <div class="ists-color-strip"></div>
+</header>

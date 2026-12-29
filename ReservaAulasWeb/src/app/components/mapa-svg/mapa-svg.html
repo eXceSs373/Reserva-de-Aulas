@@ -1,0 +1,216 @@
+<div class="svg-map-shell">
+  @if (plano; as p) {
+    <svg
+      viewBox="0 0 820 520"
+      class="plano-svg"
+      role="img"
+      [attr.aria-label]="'Plano de aulas ' + planoKey"
+    >
+      <!-- Pasillos de circulacion -->
+      @for (pas of p.pasillos; track $index) {
+        <g>
+          <rect
+            [attr.x]="pas.x"
+            [attr.y]="pas.y"
+            [attr.width]="pas.w"
+            [attr.height]="pas.h"
+            rx="4"
+            class="svg-pasillo"
+          />
+          @if (pas.label) {
+            <text
+              [attr.x]="pas.x + pas.w / 2"
+              [attr.y]="pas.y + pas.h / 2 + 4"
+              class="svg-pasillo-label"
+            >
+              {{ pas.label }}
+            </text>
+          }
+        </g>
+      }
+
+      <!-- Patios / vacios -->
+      @for (vac of p.vacios; track $index) {
+        <g>
+          <rect
+            [attr.x]="vac.x"
+            [attr.y]="vac.y"
+            [attr.width]="vac.w"
+            [attr.height]="vac.h"
+            rx="8"
+            class="svg-vacio"
+          />
+          @if (vac.label) {
+            <text
+              [attr.x]="vac.x + vac.w / 2"
+              [attr.y]="vac.y + vac.h / 2 + 4"
+              class="svg-vacio-label"
+            >
+              {{ vac.label }}
+            </text>
+          }
+        </g>
+      }
+
+      <!-- Escaleras -->
+      @for (esc of p.escaleras; track $index) {
+        <g>
+          <rect
+            [attr.x]="esc.x"
+            [attr.y]="esc.y"
+            [attr.width]="esc.w"
+            [attr.height]="esc.h"
+            rx="4"
+            class="svg-escalera"
+          />
+          <line
+            [attr.x1]="esc.x + 12"
+            [attr.y1]="esc.y + 18"
+            [attr.x2]="esc.x + esc.w - 12"
+            [attr.y2]="esc.y + 18"
+            class="svg-escalera-step"
+          />
+          <line
+            [attr.x1]="esc.x + 12"
+            [attr.y1]="esc.y + 30"
+            [attr.x2]="esc.x + esc.w - 12"
+            [attr.y2]="esc.y + 30"
+            class="svg-escalera-step"
+          />
+          <line
+            [attr.x1]="esc.x + 12"
+            [attr.y1]="esc.y + 42"
+            [attr.x2]="esc.x + esc.w - 12"
+            [attr.y2]="esc.y + 42"
+            class="svg-escalera-step"
+          />
+          <text
+            [attr.x]="esc.x + esc.w / 2"
+            [attr.y]="esc.y + esc.h - 14"
+            class="svg-no-res-label"
+          >
+            {{ esc.label || 'Escaleras' }}
+          </text>
+        </g>
+      }
+
+      <!-- Areas administrativas / no reservables -->
+      @for (nr of p.noReservables; track $index) {
+        <g>
+          <rect
+            [attr.x]="nr.x"
+            [attr.y]="nr.y"
+            [attr.width]="nr.w"
+            [attr.height]="nr.h"
+            rx="5"
+            class="svg-no-reservable"
+          />
+          <text
+            [attr.x]="nr.x + nr.w / 2"
+            [attr.y]="nr.y + nr.h / 2 + 4"
+            class="svg-no-res-label"
+          >
+            {{ nr.label }}
+          </text>
+        </g>
+      }
+
+      <!-- Aulas y laboratorios interactivos -->
+      @for (sala of p.salas; track sala.svgId) {
+        @let aula = aulaPorSvgId(sala.svgId);
+        <g
+          class="svg-sala-group"
+          [class.interactivo]="!!aula"
+          [class.seleccionada]="aula && aula.id === aulaSeleccionadaId"
+          [class.atenuada]="estaFiltradaFuera(aula)"
+          [ngClass]="claseEstado(aula)"
+          (click)="onClickSala(aula)"
+        >
+          <rect
+            [attr.x]="sala.x + 2"
+            [attr.y]="sala.y + 2"
+            [attr.width]="sala.w - 4"
+            [attr.height]="sala.h - 4"
+            rx="7"
+            class="sala-rect"
+          />
+
+          <text
+            [attr.x]="sala.x + sala.w / 2"
+            [attr.y]="sala.y + sala.h / 2 - 8"
+            class="sala-title"
+          >
+            {{ aula ? aula.nombre : sala.shortLabel }}
+          </text>
+
+          @if (aula) {
+            <text
+              [attr.x]="sala.x + sala.w / 2"
+              [attr.y]="sala.y + sala.h / 2 + 9"
+              class="sala-sub"
+            >
+              {{ aula.codigo }} · {{ aula.capacidad }} pers.
+            </text>
+
+            <text
+              [attr.x]="sala.x + sala.w / 2"
+              [attr.y]="sala.y + sala.h / 2 + 24"
+              class="sala-status"
+            >
+              {{ textoEstadoCorto(aula) }}
+            </text>
+
+            @if (aula.fallas_count > 0) {
+              <g>
+                <circle
+                  [attr.cx]="sala.x + sala.w - 14"
+                  [attr.cy]="sala.y + 14"
+                  r="8"
+                  class="falla-dot"
+                />
+                <text
+                  [attr.x]="sala.x + sala.w - 14"
+                  [attr.y]="sala.y + 18"
+                  class="falla-dot-text"
+                >
+                  !
+                </text>
+              </g>
+            }
+          }
+        </g>
+      }
+    </svg>
+  } @else {
+    <div class="sin-plano">
+      <span class="material-symbols-outlined">layers</span>
+      <p>No hay plano vectorial predefinido para este piso; visualiza los espacios abajo.</p>
+    </div>
+  }
+
+  @if (aulasAdicionales.length > 0) {
+    <div class="adicionales-wrap">
+      <h4>Espacios adicionales en este piso</h4>
+      <div class="adicionales-grid">
+        @for (aula of aulasAdicionales; track aula.id) {
+          <button
+            type="button"
+            class="extra-card"
+            [ngClass]="aula.estado_visual || 'LIBRE'"
+            [class.seleccionada]="aula.id === aulaSeleccionadaId"
+            [class.atenuada]="estaFiltradaFuera(aula)"
+            (click)="seleccionarAula.emit(aula)"
+          >
+            <div class="extra-top">
+              <strong>{{ aula.nombre }}</strong>
+              <span class="badge-estado" [ngClass]="aula.estado_visual || 'LIBRE'">
+                {{ textoEstadoCorto(aula) }}
+              </span>
+            </div>
+            <small>{{ aula.codigo }} · Cap. {{ aula.capacidad }}</small>
+          </button>
+        }
+      </div>
+    </div>
+  }
+</div>

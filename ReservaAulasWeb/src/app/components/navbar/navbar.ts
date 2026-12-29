@@ -1,0 +1,17 @@
+import { CommonModule } from '@angular/common';
+import { Component, inject } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
+import { AuthService } from '../../services/auth.service';
+import { ThemeService } from '../../services/theme.service';
+
+@Component({
+  selector: 'app-navbar',
+  standalone: true,
+  imports: [CommonModule, RouterLink, RouterLinkActive],
+  templateUrl: './navbar.html',
+  styleUrl: './navbar.scss',
+})
+export class NavbarComponent {
+  readonly auth = inject(AuthService);
+  readonly theme = inject(ThemeService);
+}

@@ -1,0 +1,426 @@
+@import "@angular/material/prebuilt-themes/azure-blue.css";
+
+// =============================================================================
+// Variables globales - Identidad Institucional ISTS (Modo Claro y Modo Oscuro)
+// =============================================================================
+:root {
+  --bg-principal: #f4f6f8;
+  --bg-tarjetas: #ffffff;
+  --bg-elevado: #f8fafc;
+  --bg-navbar: #0c1017;
+  --borde-tarjetas: #e2e8f0;
+  --borde-suave: #eef2f6;
+
+  --texto-principal: #1e293b;
+  --texto-secundario: #475569;
+  --texto-placeholder: #64748b;
+  --texto-invertido: #ffffff;
+
+  --color-primario: #007a7b;
+  --color-primario-claro: #00bfa5;
+  --color-primario-oscuro: #0b4f52;
+  --color-hover: #006667;
+  --color-primario-soft: rgba(0, 122, 123, 0.1);
+  --gradiente-eva: linear-gradient(135deg, #0b4f52 0%, #0d686b 100%);
+
+  --bg-input: #ffffff;
+  --bg-btn-secundario: #f1f5f9;
+  --sombra-tarjeta: 0 2px 10px rgba(15, 23, 42, 0.05);
+  --sombra-modal: 0 18px 42px rgba(15, 23, 42, 0.18);
+
+  // Estados semánticos de aulas
+  --estado-libre-bg: #dcfce7;
+  --estado-libre-border: #16a34a;
+  --estado-libre-text: #166534;
+
+  --estado-reservada-bg: #ffedd5;
+  --estado-reservada-border: #ea580c;
+  --estado-reservada-text: #9a3412;
+
+  --estado-ocupada-bg: #fee2e2;
+  --estado-ocupada-border: #dc2626;
+  --estado-ocupada-text: #991b1b;
+
+  --estado-neutro-bg: #e2e8f0;
+  --estado-neutro-border: #94a3b8;
+  --estado-neutro-text: #475569;
+
+  --svg-pasillo: #fef9c3;
+  --svg-pasillo-borde: #eab308;
+  --svg-vacio: #f1f5f9;
+  --svg-no-reservable: #e2e8f0;
+  --svg-no-reservable-text: #64748b;
+  --svg-pared: #94a3b8;
+}
+
+body.dark-theme {
+  --bg-principal: #0f131a;
+  --bg-tarjetas: #1a202c;
+  --bg-elevado: #232b3a;
+  --bg-navbar: #090c11;
+  --borde-tarjetas: rgba(255, 255, 255, 0.1);
+  --borde-suave: rgba(255, 255, 255, 0.06);
+
+  --texto-principal: #f1f5f9;
+  --texto-secundario: #cbd5e1;
+  --texto-placeholder: #94a3b8;
+  --texto-invertido: #0f131a;
+
+  --color-primario: #00d6b9;
+  --color-primario-claro: #2dd4bf;
+  --color-primario-oscuro: #00a892;
+  --color-hover: #00bfa5;
+  --color-primario-soft: rgba(0, 214, 185, 0.14);
+  --gradiente-eva: linear-gradient(135deg, #0b4f52 0%, #0d686b 100%);
+
+  --bg-input: #232b3a;
+  --bg-btn-secundario: rgba(255, 255, 255, 0.08);
+  --sombra-tarjeta: 0 4px 16px rgba(0, 0, 0, 0.35);
+  --sombra-modal: 0 20px 50px rgba(0, 0, 0, 0.55);
+
+  --estado-libre-bg: rgba(34, 197, 94, 0.18);
+  --estado-libre-border: #22c55e;
+  --estado-libre-text: #86efac;
+
+  --estado-reservada-bg: rgba(245, 158, 11, 0.18);
+  --estado-reservada-border: #f59e0b;
+  --estado-reservada-text: #fcd34d;
+
+  --estado-ocupada-bg: rgba(239, 68, 68, 0.2);
+  --estado-ocupada-border: #ef4444;
+  --estado-ocupada-text: #fca5a5;
+
+  --estado-neutro-bg: #263042;
+  --estado-neutro-border: #475569;
+  --estado-neutro-text: #94a3b8;
+
+  --svg-pasillo: rgba(234, 179, 8, 0.14);
+  --svg-pasillo-borde: rgba(234, 179, 8, 0.45);
+  --svg-vacio: #121822;
+  --svg-no-reservable: #242d3d;
+  --svg-no-reservable-text: #94a3b8;
+  --svg-pared: #475569;
+}
+
+html {
+  scroll-behavior: smooth;
+  box-sizing: border-box;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: inherit;
+}
+
+body {
+  min-height: 100vh;
+  margin: 0;
+  font-family: 'Poppins', 'Helvetica Neue', sans-serif;
+  background-color: var(--bg-principal);
+  color: var(--texto-principal);
+  overflow-x: hidden;
+  transition: background-color 0.3s ease, color 0.3s ease;
+}
+
+.material-symbols-outlined,
+.mat-icon {
+  font-family: 'Material Symbols Outlined', 'Material Icons' !important;
+  font-weight: normal;
+  font-style: normal;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  user-select: none;
+}
+
+// =============================================================================
+// Utilidades y controles globales
+// =============================================================================
+.page-container {
+  max-width: 1400px;
+  margin: 0 auto;
+  padding: 1.25rem 1.5rem 2.5rem;
+}
+
+.card-panel {
+  background: var(--bg-tarjetas);
+  border: 1px solid var(--borde-tarjetas);
+  border-radius: 14px;
+  box-shadow: var(--sombra-tarjeta);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 600;
+  padding: 0.55rem 1rem;
+  border-radius: 9px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  text-decoration: none;
+  white-space: nowrap;
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  .material-symbols-outlined {
+    font-size: 1.125rem;
+  }
+}
+
+.btn-primary {
+  background-color: var(--color-primario);
+  color: #ffffff;
+  &:hover:not(:disabled) {
+    background-color: var(--color-hover);
+  }
+}
+
+body.dark-theme .btn-primary {
+  color: #0b1414;
+}
+
+.btn-secondary {
+  background-color: var(--bg-btn-secundario);
+  color: var(--texto-principal);
+  border-color: var(--borde-tarjetas);
+  &:hover:not(:disabled) {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+  }
+}
+
+.btn-danger {
+  background-color: var(--estado-ocupada-bg);
+  color: var(--estado-ocupada-text);
+  border-color: var(--estado-ocupada-border);
+  &:hover:not(:disabled) {
+    filter: brightness(0.95);
+  }
+}
+
+.btn-sm {
+  padding: 0.38rem 0.72rem;
+  font-size: 0.8rem;
+  border-radius: 7px;
+}
+
+.form-control,
+.form-select {
+  width: 100%;
+  font-family: inherit;
+  font-size: 0.875rem;
+  padding: 0.58rem 0.85rem;
+  border-radius: 9px;
+  border: 1px solid var(--borde-tarjetas);
+  background-color: var(--bg-input);
+  color: var(--texto-principal);
+  outline: none;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+  &:focus {
+    border-color: var(--color-primario);
+    box-shadow: 0 0 0 3px var(--color-primario-soft);
+  }
+
+  &::placeholder {
+    color: var(--texto-placeholder);
+  }
+}
+
+.badge-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.32rem;
+  padding: 0.22rem 0.62rem;
+  border-radius: 999px;
+  font-size: 0.74rem;
+  font-weight: 600;
+  border: 1px solid transparent;
+
+  &.LIBRE,
+  &.OPERATIVO,
+  &.FINALIZADA {
+    background: var(--estado-libre-bg);
+    color: var(--estado-libre-text);
+    border-color: var(--estado-libre-border);
+  }
+
+  &.RESERVADA {
+    background: var(--estado-reservada-bg);
+    color: var(--estado-reservada-text);
+    border-color: var(--estado-reservada-border);
+  }
+
+  &.OCUPADA,
+  &.FALLA {
+    background: var(--estado-ocupada-bg);
+    color: var(--estado-ocupada-text);
+    border-color: var(--estado-ocupada-border);
+  }
+
+  &.MANTENIMIENTO,
+  &.EXPIRADA,
+  &.CANCELADA,
+  &.INACTIVA,
+  &.NO_RESERVABLE {
+    background: var(--estado-neutro-bg);
+    color: var(--estado-neutro-text);
+    border-color: var(--estado-neutro-border);
+  }
+}
+
+.alert-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.6rem;
+  padding: 0.75rem 1rem;
+  border-radius: 10px;
+  font-size: 0.86rem;
+  border: 1px solid transparent;
+
+  &.error {
+    background: var(--estado-ocupada-bg);
+    color: var(--estado-ocupada-text);
+    border-color: var(--estado-ocupada-border);
+  }
+  &.success {
+    background: var(--estado-libre-bg);
+    color: var(--estado-libre-text);
+    border-color: var(--estado-libre-border);
+  }
+  &.warning {
+    background: var(--estado-reservada-bg);
+    color: var(--estado-reservada-text);
+    border-color: var(--estado-reservada-border);
+  }
+  &.info {
+    background: var(--color-primario-soft);
+    color: var(--color-primario);
+    border-color: var(--color-primario);
+  }
+}
+
+// Modal genérico limpio
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 1000;
+}
+
+.modal-card {
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--bg-tarjetas);
+  border: 1px solid var(--borde-tarjetas);
+  border-radius: 16px;
+  box-shadow: var(--sombra-modal);
+  padding: 1.35rem 1.5rem;
+
+  &.modal-lg {
+    max-width: 780px;
+  }
+}
+
+.modal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.85rem;
+  margin-bottom: 1rem;
+  border-bottom: 1px solid var(--borde-tarjetas);
+
+  h3 {
+    margin: 0;
+    font-size: 1.08rem;
+    font-weight: 700;
+  }
+}
+
+.icon-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid var(--borde-tarjetas);
+  background: var(--bg-btn-secundario);
+  color: var(--texto-principal);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+
+  &:hover {
+    border-color: var(--color-primario);
+    color: var(--color-primario);
+  }
+}
+
+// Franja multicolor institucional ISTS (vista en placas y portal)
+.ists-color-strip {
+  height: 3px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    #c9184a 0% 10%,
+    #eab308 10% 20%,
+    #dc2626 20% 30%,
+    #1d4ed8 30% 40%,
+    #0ea5e9 40% 50%,
+    #84cc16 50% 60%,
+    #7e22ce 60% 70%,
+    #f97316 70% 80%,
+    #16a34a 80% 90%,
+    #0284c7 90% 100%
+  );
+}
+
+// Estilos de impresion para el cartel QR
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .qr-print-area,
+  .qr-print-area * {
+    visibility: visible !important;
+  }
+  .qr-print-area {
+    position: fixed !important;
+    inset: 0 !important;
+    margin: auto !important;
+    background: #ffffff !important;
+    color: #111111 !important;
+    box-shadow: none !important;
+    border: 2px solid #007a7b !important;
+    padding: 2rem !important;
+    max-width: 480px !important;
+    height: fit-content !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+@media (max-width: 768px) {
+  .page-container {
+    padding: 0.9rem 0.9rem 2rem;
+  }
+}

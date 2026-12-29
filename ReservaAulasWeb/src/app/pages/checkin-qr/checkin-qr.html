@@ -1,0 +1,125 @@
+<div class="page-container checkin-container">
+  <section class="card-panel checkin-card">
+    <div class="checkin-head">
+      <div class="icon-circle">
+        <span class="material-symbols-outlined">qr_code_scanner</span>
+      </div>
+      <div>
+        <h1>Validación de Ingreso por QR</h1>
+        <p>
+          Escanea el código QR ubicado en la puerta del aula para confirmar que ya estás ocupando el espacio.
+        </p>
+      </div>
+    </div>
+
+    @if (procesando()) {
+      <div class="status-box loading">
+        <span class="material-symbols-outlined spin">progress_activity</span>
+        <span>Validando código QR y reserva...</span>
+      </div>
+    }
+
+    @if (mensajeExito()) {
+      <div class="alert-box success">
+        <span class="material-symbols-outlined">check_circle</span>
+        <div>
+          <strong>{{ mensajeExito() }}</strong>
+          @if (reservaConfirmada(); as res) {
+            <p class="res-meta">
+              {{ res.aula_nombre }} ({{ res.aula_codigo }}) · {{ res.edificio_nombre }} ·
+              {{ res.hora_inicio_str }} – {{ res.hora_fin_str }}
+            </p>
+          }
+        </div>
+      </div>
+    }
+
+    @if (mensajeError()) {
+      <div class="alert-box error">
+        <span class="material-symbols-outlined">error</span>
+        <div>
+          <strong>No se pudo completar el check-in</strong>
+          <p class="res-meta">{{ mensajeError() }}</p>
+        </div>
+      </div>
+    }
+
+    @if (aulaInfo(); as aula) {
+      <div class="aula-preview">
+        @if (aula.imagen_url) {
+          <img [src]="aula.imagen_url" [alt]="aula.nombre" />
+        }
+        <div>
+          <span class="aula-tag">{{ aula.codigo }}</span>
+          <h3>{{ aula.nombre }}</h3>
+          <p>{{ aula.edificio_nombre }} · {{ aula.piso_nombre }} · Cap. {{ aula.capacidad }}</p>
+        </div>
+      </div>
+    }
+
+    <!-- Escáner de cámara -->
+    <div class="scanner-section">
+      <div class="scanner-actions">
+        @if (!camaraActiva()) {
+          <button type="button" class="btn btn-primary" (click)="iniciarCamara()">
+            <span class="material-symbols-outlined">photo_camera</span>
+            <span>Abrir cámara en vivo</span>
+          </button>
+        } @else {
+          <button type="button" class="btn btn-danger" (click)="detenerCamara()">
+            <span class="material-symbols-outlined">videocam_off</span>
+            <span>Detener cámara</span>
+          </button>
+        }
+        <label class="btn btn-primary" style="cursor: pointer;">
+          <span class="material-symbols-outlined">add_a_photo</span>
+          <span>Tomar foto al QR (celular)</span>
+          <input
+            type="file"
+            accept="image/*"
+            capture="environment"
+            hidden
+            (change)="escanearDesdeFoto($event)"
+          />
+        </label>
+        <div id="qr-file-temp" style="display: none;"></div>
+        <a class="btn btn-secondary" routerLink="/mapa">Volver al mapa</a>
+        <a class="btn btn-secondary" routerLink="/mis-reservas">Ver mis reservas</a>
+      </div>
+
+      @if (errorCamara()) {
+        <div class="alert-box warning">
+          <span class="material-symbols-outlined">warning</span>
+          <span>{{ errorCamara() }}</span>
+        </div>
+      }
+
+      @if (camaraActiva()) {
+        <div id="qr-reader-container" class="qr-reader-box"></div>
+      }
+    </div>
+
+    <!-- Entrada manual / demostración -->
+    <div class="manual-box">
+      <label for="tokenInput">O ingresa / pega el enlace o token UUID del QR:</label>
+      <div class="manual-row">
+        <input
+          id="tokenInput"
+          type="text"
+          class="form-control"
+          [ngModel]="tokenManual()"
+          (ngModelChange)="tokenManual.set($event)"
+          placeholder="Ej. http://localhost:4200/checkin/550e8400-e29b-..."
+        />
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!tokenManual().trim() || procesando()"
+          (click)="procesarManual()"
+        >
+          Validar
+        </button>
+      </div>
+    </div>
+  </section>
+</div>

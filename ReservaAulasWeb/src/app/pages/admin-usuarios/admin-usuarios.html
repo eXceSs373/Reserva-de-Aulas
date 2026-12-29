@@ -1,0 +1,223 @@
+<div class="page-container">
+  <section class="card-panel usr-panel">
+    <div class="usr-header">
+      <div>
+        <h1>Gestión de Cuentas Autorizadas</h1>
+        <p>
+          Solo los usuarios habilitados aquí pueden iniciar sesión (el auto-registro público está deshabilitado).
+        </p>
+      </div>
+      <button type="button" class="btn btn-primary" (click)="abrirNuevo()">
+        <span class="material-symbols-outlined">person_add</span>
+        <span>Nuevo usuario</span>
+      </button>
+    </div>
+
+    @if (mensaje()) {
+      <div class="alert-box success">
+        <span class="material-symbols-outlined">check_circle</span>
+        <span>{{ mensaje() }}</span>
+      </div>
+    }
+
+    <div class="filters-row">
+      <input
+        type="text"
+        class="form-control search-inp"
+        [ngModel]="busqueda()"
+        (ngModelChange)="busqueda.set($event)"
+        placeholder="Buscar por nombre, correo o cédula..."
+      />
+      <select
+        class="form-select rol-sel"
+        [ngModel]="filtroRol()"
+        (ngModelChange)="filtroRol.set($event)"
+      >
+        <option value="">Todos los roles</option>
+        <option value="ADMIN">Administrador</option>
+        <option value="DOCENTE">Docente</option>
+        <option value="ADMINISTRATIVO">Administrativo</option>
+      </select>
+    </div>
+
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th>Usuario</th>
+            <th>Correo</th>
+            <th>Rol</th>
+            <th>Departamento</th>
+            <th>Estado</th>
+            <th>Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuariosFiltrados(); track u.id) {
+            <tr>
+              <td>
+                <strong>{{ u.nombre_completo }}</strong><br />
+                <small>{{ u.cedula || 'Sin cédula' }}</small>
+              </td>
+              <td>{{ u.email }}</td>
+              <td>
+                <span class="rol-pill">{{ u.rol_display }}</span>
+              </td>
+              <td>{{ u.departamento || '—' }}</td>
+              <td>
+                <span class="badge-estado" [ngClass]="u.is_active ? 'LIBRE' : 'INACTIVA'">
+                  {{ u.is_active ? 'Activo' : 'Inactivo' }}
+                </span>
+              </td>
+              <td>
+                <div class="row-actions">
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="abrirEditar(u)">
+                    Editar
+                  </button>
+                  @if (u.id !== auth.usuarioActual()?.id) {
+                    <button
+                      type="button"
+                      class="btn btn-sm"
+                      [class.btn-danger]="u.is_active"
+                      [class.btn-primary]="!u.is_active"
+                      (click)="toggleEstado(u)"
+                    >
+                      {{ u.is_active ? 'Desactivar' : 'Activar' }}
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+@if (modalAbierto()) {
+  <div class="modal-backdrop" (click)="modalAbierto.set(false)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{ editando() ? 'Editar usuario' : 'Nuevo usuario autorizado' }}</h3>
+        <button type="button" class="icon-btn" (click)="modalAbierto.set(false)">
+          <span class="material-symbols-outlined">close</span>
+        </button>
+      </div>
+
+      @if (errorMsg()) {
+        <div class="alert-box error">
+          <span class="material-symbols-outlined">error</span>
+          <span>{{ errorMsg() }}</span>
+        </div>
+      }
+
+      <div class="form-grid">
+        <div class="field full-row">
+          <label>Correo institucional *</label>
+          <input
+            type="email"
+            class="form-control"
+            [ngModel]="formEmail()"
+            (ngModelChange)="formEmail.set($event)"
+            placeholder="docente@ists.edu.ec"
+          />
+        </div>
+
+        <div class="field">
+          <label>Nombres *</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formNombres()"
+            (ngModelChange)="formNombres.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label>Apellidos</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formApellidos()"
+            (ngModelChange)="formApellidos.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label>Rol *</label>
+          <select
+            class="form-select"
+            [ngModel]="formRol()"
+            (ngModelChange)="formRol.set($event)"
+          >
+            <option value="DOCENTE">Docente</option>
+            <option value="ADMINISTRATIVO">Administrativo</option>
+            <option value="ADMIN">Administrador</option>
+          </select>
+        </div>
+
+        <div class="field">
+          <label>Cédula</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formCedula()"
+            (ngModelChange)="formCedula.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label>Departamento / Carrera</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formDepto()"
+            (ngModelChange)="formDepto.set($event)"
+          />
+        </div>
+
+        <div class="field">
+          <label>Teléfono</label>
+          <input
+            type="text"
+            class="form-control"
+            [ngModel]="formTelefono()"
+            (ngModelChange)="formTelefono.set($event)"
+          />
+        </div>
+
+        <div class="field full-row">
+          <label>{{ editando() ? 'Nueva contraseña (dejar vacío para mantener)' : 'Contraseña inicial *' }}</label>
+          <input
+            type="password"
+            class="form-control"
+            [ngModel]="formPassword()"
+            (ngModelChange)="formPassword.set($event)"
+          />
+        </div>
+
+        <div class="field full-row">
+          <label class="check-label">
+            <input type="checkbox" [ngModel]="formActivo()" (ngModelChange)="formActivo.set($event)" />
+            <span>Cuenta activa</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" (click)="modalAbierto.set(false)">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="guardando()"
+          (click)="guardar()"
+        >
+          {{ guardando() ? 'Guardando...' : 'Guardar usuario' }}
+        </button>
+      </div>
+    </div>
+  </div>
+}

@@ -1,0 +1,83 @@
+<div class="page-container">
+  <section class="card-panel loc-panel">
+    <div class="loc-header">
+      <div>
+        <h1>Localizador de Docentes y Aulas</h1>
+        <p>
+          Visualiza en tiempo real qué docentes se encuentran en cada aula o tienen una reserva pendiente hoy.
+        </p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="buscar()">
+        <span class="material-symbols-outlined">refresh</span>
+        <span>Actualizar</span>
+      </button>
+    </div>
+
+    <div class="loc-filters">
+      <div class="search-wrap">
+        <span class="material-symbols-outlined">person_search</span>
+        <input
+          type="text"
+          class="form-control"
+          [ngModel]="busqueda()"
+          (ngModelChange)="busqueda.set($event); buscar()"
+          placeholder="Buscar por nombre del docente, correo, cédula o código de aula..."
+        />
+      </div>
+
+      <select
+        class="form-select select-edif"
+        [ngModel]="edificioId()"
+        (ngModelChange)="edificioId.set($event ? +$event : null); buscar()"
+      >
+        <option [ngValue]="null">Todos los edificios</option>
+        @for (e of edificios(); track e.id) {
+          <option [ngValue]="e.id">{{ e.nombre }}</option>
+        }
+      </select>
+    </div>
+
+    @if (cargando()) {
+      <p class="empty-msg">Consultando ubicaciones actuales...</p>
+    } @else if (resultados().length === 0) {
+      <div class="empty-box">
+        <span class="material-symbols-outlined">location_off</span>
+        <p>No hay docentes con aulas ocupadas o reservadas en este momento con el filtro seleccionado.</p>
+      </div>
+    } @else {
+      <div class="cards-grid">
+        @for (r of resultados(); track r.id) {
+          <article class="docente-card" [ngClass]="r.estado">
+            <div class="doc-top">
+              <div>
+                <h3>{{ r.docente_nombre }}</h3>
+                <small>{{ r.docente_email }}</small>
+              </div>
+              <span class="badge-estado" [ngClass]="r.estado">
+                {{ r.estado === 'OCUPADA' ? 'En aula (Ocupada)' : 'Por llegar (Reservada)' }}
+              </span>
+            </div>
+
+            <div class="doc-location">
+              <span class="material-symbols-outlined">location_on</span>
+              <div>
+                <strong>{{ r.aula_nombre }} ({{ r.aula_codigo }})</strong>
+                <span>{{ r.edificio_nombre }} · {{ r.piso_nombre }}</span>
+              </div>
+            </div>
+
+            <div class="doc-bottom">
+              <span class="horario-tag">
+                <i class="material-symbols-outlined">schedule</i>
+                {{ r.hora_inicio_str }} – {{ r.hora_fin_str }}
+              </span>
+              <button type="button" class="btn btn-primary btn-sm" (click)="verEnMapa(r)">
+                Ver en mapa
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </section>
+</div>
